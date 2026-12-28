@@ -38,6 +38,15 @@ FAULTS = [
     ("<main>", f"<main><!-- {POLICY} -->", "comment"),
     ('<html lang="en">', "<html>", "language"),
     ("<title>", "<title>a</title><title>", "one <title>"),
+    ('<meta charset="utf-8">', '<p>x</p><meta charset="utf-8">', "right after the character set"),
+    ('<meta charset="utf-8">', 'x<meta charset="utf-8">', "right after the character set"),
+    ("<head>", "<head></head><body>", "right after the character set"),
+    ('<meta charset="utf-8">', '<meta name="description" content="x"><meta charset="utf-8">', "right after the character set"),
+    ('href="style.css"', 'href="https://github.com/FantasmaGlad/x/style.css"', "beside the page"),
+    ('content="no-referrer"', 'content="unsafe-url"', "meta referrer"),
+    ('name="referrer"', 'name="robots"', "meta robots"),
+    (END, '<a href="index.html#nowhere">x</a></main>', "nothing after its name"),
+    (END, '<a\x00 href="https://example.org/">x</a></main>', "control character"),
 ]
 
 
