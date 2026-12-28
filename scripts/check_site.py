@@ -13,6 +13,11 @@ ALLOWED = {
     "p": set(), "a": {"href"}, "ul": set(), "li": set(), "code": set(), "pre": set(),
 }
 ORIGINS = {"github.com": "/FantasmaGlad/", "fantasmaglad.github.io": "/"}
+METAS = {"viewport": "width=device-width, initial-scale=1", "referrer": "no-referrer", "description": None}
+PROLOGUE = re.compile(
+    r'<!doctype html>\n<html lang="[a-z]{2}">\n<head>\n<meta charset="utf-8">\n'
+    + re.escape(f'<meta http-equiv="Content-Security-Policy" content="{POLICY}">\n'))
+CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
 SUFFIXES = {".html", ".css"}
 CSS_LOADS = re.compile(r"url|image|src|import|@|\\", re.IGNORECASE)
 
@@ -42,6 +47,10 @@ class Page(HTMLParser):
             self.targets.append(values["href"])
         if tag == "link" and values.get("rel") != "stylesheet":
             self.problems.append("a link loads something other than a style sheet")
+        if tag == "link" and re.search(r"[:/?#]", values.get("href", "")):
+            self.problems.append("a style sheet is not a file beside the page")
+        if "name" in values and METAS.get(values["name"], "") not in (None, values.get("content")):
+            self.problems.append(f"meta {values['name']} is unknown or changed")
         if tag == "html" and not values.get("lang"):
             self.problems.append("the page does not tell its language")
         if "http-equiv" in values:
@@ -58,9 +67,14 @@ class Page(HTMLParser):
 
 
 def read(path):
+    text = path.read_text(encoding="utf-8")
     page = Page()
-    page.feed(path.read_text(encoding="utf-8"))
+    page.feed(text)
     page.close()
+    if CONTROL.search(text):
+        page.problems.append("a control character is not allowed")
+    if not PROLOGUE.match(text):
+        page.problems.append("the page does not start with its language, its character set and its policy")
     if page.policies != [("content-security-policy", POLICY)]:
         page.problems.append("the security policy is absent, changed or repeated")
     for tag in ("html", "title", "main", "h1"):
@@ -84,6 +98,8 @@ def address_problem(target, path, site, page):
         return ""
     if not parts.path:
         return "" if parts.fragment in page.anchors else f"absent anchor {target}"
+    if parts.fragment or parts.query:
+        return f"an address to a file has nothing after its name: {target}"
     file = path.parent / parts.path
     if parts.path.startswith("/") or not file.is_file() or not file.resolve().is_relative_to(site.resolve()):
         return f"absent file {target}"
