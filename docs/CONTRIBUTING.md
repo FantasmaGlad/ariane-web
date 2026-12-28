@@ -1,6 +1,6 @@
 # Contributing
 
-Contributions are accepted under the [MIT license](../LICENSE). Vulnerabilities: [SECURITY.md](SECURITY.md).
+Contributions are under the [MIT license](../LICENSE). Vulnerabilities: [SECURITY.md](SECURITY.md).
 
 Issues and pull requests from outside are closed until version 0.0.1 of Ariane.
 
