@@ -3,6 +3,3 @@ contact_links:
   - name: Report a vulnerability
     url: https://github.com/FantasmaGlad/ariane/security/advisories/new
     about: Privately, never in a public issue.
-  - name: Ask a question
-    url: https://github.com/FantasmaGlad/ariane/discussions
-    about: Help and usage, in the discussions of Ariane.
