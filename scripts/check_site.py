@@ -14,7 +14,9 @@ ALLOWED = {
 }
 ORIGINS = {"github.com": "/FantasmaGlad/", "fantasmaglad.github.io": "/"}
 METAS = {"viewport": "width=device-width, initial-scale=1", "referrer": "no-referrer", "description": None}
-PROLOGUE = ["html", "head", "meta charset", "meta http-equiv"]
+PROLOGUE = re.compile(
+    r'<!doctype html>\n<html lang="[a-z]{2}">\n<head>\n<meta charset="utf-8">\n'
+    + re.escape(f'<meta http-equiv="Content-Security-Policy" content="{POLICY}">\n'))
 CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
 SUFFIXES = {".html", ".css"}
 CSS_LOADS = re.compile(r"url|image|src|import|@|\\", re.IGNORECASE)
@@ -28,13 +30,10 @@ class Page(HTMLParser):
         self.anchors = set()
         self.policies = []
         self.seen = []
-        self.prologue = []
 
     def handle_starttag(self, tag, attributes):
         self.seen.append(tag)
         names = [name for name, _ in attributes]
-        if len(self.prologue) < len(PROLOGUE):
-            self.prologue.append(f"meta {names[0]}" if tag == "meta" and names else tag)
         if tag not in ALLOWED:
             self.problems.append(f"tag <{tag}> is not allowed")
             return
@@ -57,14 +56,6 @@ class Page(HTMLParser):
         if "http-equiv" in values:
             self.policies.append((values["http-equiv"].lower(), values.get("content")))
 
-    def handle_data(self, data):
-        if len(self.prologue) < len(PROLOGUE) and data.strip():
-            self.prologue.append("text")
-
-    def handle_endtag(self, tag):
-        if len(self.prologue) < len(PROLOGUE):
-            self.prologue.append(f"end of {tag}")
-
     def handle_comment(self, _):
         self.problems.append("a comment is not allowed")
 
@@ -82,8 +73,8 @@ def read(path):
     page.close()
     if CONTROL.search(text):
         page.problems.append("a control character is not allowed")
-    if page.prologue != PROLOGUE:
-        page.problems.append("the security policy does not come right after the character set")
+    if not PROLOGUE.match(text):
+        page.problems.append("the page does not start with its language, its character set and its policy")
     if page.policies != [("content-security-policy", POLICY)]:
         page.problems.append("the security policy is absent, changed or repeated")
     for tag in ("html", "title", "main", "h1"):
